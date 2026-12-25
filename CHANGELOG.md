@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Documentation
+- Added the master roadmap from the 0.0.20-d Development baseline through Alpha, Beta, Release Candidate, and Seira 1.0.0; it extends the existing P1.19–P1.24 plan.
+
+
 ### P1.19 — Post-merge CI correction
 - Restored resolver lookup for bare `BindingStmt` to the current lexical scope, preserving nested block shadowing instead of treating inner declarations as assignments to outer bindings.
 - Kept explicit assignment/compound assignment as the mutation path and updated loop mutation fixtures to use `count += 1`.
