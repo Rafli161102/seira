@@ -4,54 +4,54 @@
 |---|---|
 | Published baseline | main / 0.0.19-d |
 | Development baseline | develop / 0.0.20-d |
-| P1.16 merged | 0.0.17-d |
-| P1.17 merged | 0.0.18-d |
-| P1.18 merged | 0.0.19-d |
-| P1.19 merged | 0.0.20-d (PR #26); resolver hotfix PR #27 |
-| Audit date | 2026-10-31 |
-| Project status | Experimental; not production-ready |
+| P1.19 merged | 0.0.20-d (PR #26); resolver correction PR #27 |
+| P1.20 foundation merged | PR #31; typed scalar AST/MIR differential harness |
+| P1.20 status | In progress; the merged foundation does not complete the milestone |
+| Audit date | 2026-12-30 |
+| Project status | Experimental; not production-ready; Alpha not released |
 
 ## Implementation matrix
 
 | Area | Status | Limitations |
 |---|---|---|
-| Frontend, resolver, type checker | Implemented through P1.14 | Further language conformance work remains |
-| HIR/MIR | Typed HIR, CFG/SSA MIR, verifier implemented | P1.16 conservative verified optimizer merged |
-| MIR interpreter | P1.19 bounded experimental interpreter merged to develop | Aggregates, references, resource events, host calls, iterators, closures, methods, and patterns unsupported; aggregate collections, references, resource events, host calls, iterators, closures, methods, and patterns remain unsupported |
-| Ownership | P1.13 CFG-join hardening merged; initial NLL/projections available | Reference escapes, general interprocedural alias propagation, closure-capture ownership deferred |
-| Effects | P1.15 explicit effect-call boundary merged | No effect inference, polymorphism, handlers, or complete host-operation classification |
-| Runtime | TypeScript AST tree-walking evaluator remains the default runtime | MIR interpreter is a separate experimental subset; no shared value/runtime layer |
-| Conformance | P1.17 semantic matrix and deterministic tests; P1.19 AST/MIR return-value differential tests for supported subset | Not full language equivalence; output and host effects are not compared |
-| Backend contract | P1.18 versioned target/runtime ABI, target layout checks, MIR validation | No official production target profile or emitter |
-| Native backend | Interface and readiness contract only; E9001 for valid MIR | No LLVM/native emitter |
-| WASM backend | Interface and readiness contract only; E9001 for valid MIR | No WASM emitter/artifact execution |
+| Frontend, resolver, type checker | Implemented through P1.14 | Further language conformance and soundness work remains |
+| HIR/MIR | Typed HIR, CFG/SSA MIR, verifier and conservative verified optimizer | Runtime semantics and backend lowering coverage remain incomplete |
+| MIR interpreter | P1.19 bounded scalar/CFG interpreter | Aggregates, references, mutable places, resource events, host calls, closures, iterators, methods and patterns remain unsupported |
+| Ownership | NLL foundation, reborrowing, projected places and CFG-join hardening | Reference escapes, general interprocedural alias propagation and closure-capture ownership remain deferred |
+| Effects | Explicit pure/effectful call boundary | No complete effect inference, polymorphism, handlers or host-operation classification |
+| Runtime | TypeScript AST tree-walking evaluator remains the default | No shared complete runtime value/semantics layer with MIR |
+| Conformance | P1.17 semantic matrix plus P1.20 typed scalar AST/MIR differential foundation | P1.20 remains in progress; host output, runtime diagnostics breadth and unsupported runtime operations are not fully compared |
+| Backend contract | P1.18 versioned target/runtime ABI validation and MIR input validation | No approved production target profile or emitter |
+| Native backend | Interface and readiness contract only; E9001 for valid MIR | No native emitter or executable/object artifacts |
+| WASM backend | Interface and readiness contract only; E9001 for valid MIR | No WASM emitter or runnable module artifacts |
 
 ## P1.19 MIR interpreter boundary
 
-The interpreter validates MIR before execution and evaluates constants, scalar arithmetic/comparisons, scalar unary operators, direct calls to functions in the same MIR module, and Return/Branch/CondBranch/Panic terminators. Block parameters are transferred simultaneously on edges. Post-merge CI exposed a resolver change that broke nested lexical shadowing; PR #27 restored current-scope lookup for bare bindings and retained explicit compound assignment for loop mutation.
+The interpreter validates MIR before execution and evaluates constants, supported scalar arithmetic/comparisons, scalar unary operators, direct calls within the same MIR module, and Return/Branch/CondBranch/Panic terminators. Block parameters transfer simultaneously on control-flow edges. Unsupported operations fail closed with E9101; invalid MIR is rejected with E9003; runtime faults and strict-Bool violations produce E9102. The AST evaluator remains the default runtime.
 
-Unsupported operations fail closed with E9101; invalid MIR is rejected with E9003. Runtime faults and strict-Bool violations produce E9102. The AST tree-walking evaluator remains the default runtime and the MIR interpreter is currently a development conformance tool, not the default execution engine.
+## P1.20 differential conformance status
 
-See [MIR interpreter architecture](mir-interpreter.md) and [P1.19–P1.24 roadmap](../roadmap/P1.19-P1.24.md).
+PR #31 merged the initial typed scalar differential harness into develop on 2026-12-30 (merge commit cfeeadba9a3de2847160a2217082c8a954efe92c). It adds type-preserving AST/MIR normalization for Unit, Int, UInt, Float, Bool, Char and String; scalar parity cases; a fixed-seed bounded 24-program integer corpus; deterministic unsupported-op diagnostic checks; and the architecture contract in differential-conformance.md.
 
-## P1.18 contract behavior
+This is a verified foundation slice, not completion of P1.20. Remaining work includes broader MIR runtime-fault/diagnostic comparisons, observable host-output comparison when a typed host boundary exists, persistent generated-failure corpus/minimization, and additional syntax only when corresponding interpreter support is implemented.
 
-The backend contract validates ABI version, target kind/triple, object format, pointer width, endianness, maximum alignment, supported integer widths, calling convention, runtime ABI version/symbols, and capability names. The backend request validator also runs MIR verification. Invalid MIR is rejected with E9003. Valid MIR still receives E9001 because code generation is not implemented.
+See [AST–MIR Differential Conformance](differential-conformance.md), [MIR interpreter architecture](mir-interpreter.md), and [P1.19–P1.24 roadmap](../roadmap/P1.19-P1.24.md).
 
-Test triples and symbols are illustrative fixtures, not approved production target profiles. No official ABI, calling convention, runtime symbol naming convention, or LLVM toolchain has been selected.
+## P1.18 backend contract boundary
+
+The backend contract validates ABI version, target kind/triple, object format, pointer width, endianness, maximum alignment, supported integer widths, calling convention, runtime ABI version/symbols, and capability names. Backend request validation also runs MIR verification. Invalid MIR is rejected with E9003. Valid MIR still receives E9001 because code generation is not implemented. Test triples and symbols are illustrative fixtures, not approved production target profiles.
 
 ## Runtime and backend truth
 
-The AST runtime remains the supported execution path. P1.19's bounded MIR interpreter is merged to develop as a conformance tool, not the default runtime. Native executable, object-file, and WASM artifact generation remain unimplemented. No native executable, object file, or wasm artifact is produced or executed. P1.18 completes backend readiness contracts only; it does not complete code generation.
+The AST runtime remains the supported execution path. The MIR interpreter is an experimental, bounded conformance tool, not the default execution engine. Native executable/object-file and WASM artifact generation remain unimplemented. No native executable, object file, or WASM artifact is produced or executed.
 
 ## Branch synchronization
 
-- main: 0.0.19-d release baseline.
-- develop: 0.0.20-d integration baseline; P1.19 merged through PR #26 and the lexical-shadowing correction through PR #27.
 - main: 0.0.19-d published baseline; release promotion remains separate.
-- dev-infra: infrastructure and CI.
-- feature branches: temporary and cleaned after verified merge.
+- develop: 0.0.20-d development baseline; P1.19 and the P1.20 foundation slice are integrated.
+- dev-infra: CI and infrastructure branch.
+- feature/docs branches: temporary branches; merge through reviewed PRs.
 
-PR #27's six-job CI matrix passed on Ubuntu/macOS/Windows × Node.js 22/24. The merge-triggered CI run #190 on develop also passed 6/6 jobs.
+The P1.20 foundation PR #31 passed Branch Governance and all six CI matrix jobs (Ubuntu/macOS/Windows × Node.js 22/24) on its final head before merge. The post-merge develop workflow must still be checked independently.
 
-Future milestones must retain the same standard: implementation, regression tests, typecheck, full suite, security audit, CI matrix, README/CHANGELOG/version synchronization, architecture updates, and a reviewable PR.
+Future milestones retain the required standard: implementation, regression/conformance tests, typecheck, full test suite, npm security audit, CLI smoke tests, full CI matrix, README/CHANGELOG/version synchronization, architecture updates, and a reviewable PR.
